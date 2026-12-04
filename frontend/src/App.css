@@ -1,46 +1,4 @@
-/* Global Tokens & Reset */
-:root {
-  --bg-main: #0b0f19;
-  --bg-panel: rgba(17, 24, 39, 0.85);
-  --bg-card: rgba(30, 41, 59, 0.75);
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.12);
-  --accent-primary: #3b82f6;
-  --accent-primary-hover: #2563eb;
-  --accent-glow: rgba(59, 130, 246, 0.35);
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --font-heading: 'Outfit', sans-serif;
-  --font-body: 'Inter', sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: var(--font-body);
-}
-
-body {
-  background-color: var(--bg-main);
-  color: var(--text-main);
-  min-height: 100vh;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.1) 0px, transparent 50%);
-  background-attachment: fixed;
-}
-
-.glass-panel {
-  background: var(--bg-panel);
-  backdrop-filter: blur(16px);
-  border: var(--glass-border);
-  border-radius: var(--radius-md);
-}
+/* Component & Layout Styles (base tokens & resets live in index.css) */
 
 /* ========================================================= */
 /* GATEWAY / INITIAL LANDING SCREEN (NOT LOGGED IN)          */

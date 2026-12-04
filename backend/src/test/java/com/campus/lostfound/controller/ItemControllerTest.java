@@ -4,12 +4,14 @@ import com.campus.lostfound.entity.Item;
 import com.campus.lostfound.enums.ItemCategory;
 import com.campus.lostfound.enums.ItemStatus;
 import com.campus.lostfound.enums.ItemType;
+import com.campus.lostfound.service.ImageStorageService;
 import com.campus.lostfound.service.ItemService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -22,6 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,6 +38,9 @@ class ItemControllerTest {
 
     @MockitoBean
     private ItemService itemService;
+
+    @MockitoBean
+    private ImageStorageService imageStorageService;
 
     @Test
     @WithMockUser
@@ -69,6 +75,7 @@ class ItemControllerTest {
                 """;
 
         mockMvc.perform(post("/api/items")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
@@ -90,6 +97,7 @@ class ItemControllerTest {
                 """;
 
         mockMvc.perform(post("/api/items")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidJson))
                 .andExpect(status().isBadRequest())
@@ -135,6 +143,7 @@ class ItemControllerTest {
                 .thenReturn(item);
 
         mockMvc.perform(patch("/api/items/5/status")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"RESOLVED\"}"))
                 .andExpect(status().isOk())
@@ -148,6 +157,7 @@ class ItemControllerTest {
                 .thenThrow(new AccessDeniedException("Only administrators can close listings."));
 
         mockMvc.perform(patch("/api/items/5/status")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"CLOSED\"}"))
                 .andExpect(status().isForbidden())
@@ -163,7 +173,7 @@ class ItemControllerTest {
     @Test
     @WithMockUser(roles = "STUDENT")
     void deleteItem_asStudent_shouldReturnForbidden() throws Exception {
-        mockMvc.perform(delete("/api/items/5"))
+        mockMvc.perform(delete("/api/items/5").with(csrf()))
                 .andExpect(status().isForbidden());
     }
 
@@ -172,7 +182,39 @@ class ItemControllerTest {
     void deleteItem_asAdmin_shouldReturnNoContent() throws Exception {
         doNothing().when(itemService).deleteItem(5L);
 
-        mockMvc.perform(delete("/api/items/5"))
+        mockMvc.perform(delete("/api/items/5").with(csrf()))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @WithMockUser
+    void uploadImage_shouldReturnImageUrl() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "item.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        when(imageStorageService.storeImage(any())).thenReturn("/api/items/images/test-id.jpg");
+
+        mockMvc.perform(multipart("/api/items/upload").file(file).with(csrf()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imageUrl").value("/api/items/images/test-id.jpg"));
+    }
+
+    @Test
+    @WithMockUser
+    void createItem_withUnsafeImageUrl_shouldReturnBadRequest() throws Exception {
+        String json = """
+                {
+                    "title": "Laptop",
+                    "type": "LOST",
+                    "category": "ELECTRONICS",
+                    "location": "Library",
+                    "imageUrl": "javascript:alert(1)"
+                }
+                """;
+
+        mockMvc.perform(post("/api/items")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
     }
 }

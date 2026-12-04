@@ -18,11 +18,11 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.CrossOrigin;
 
 import com.campus.lostfound.entity.User;
 import com.campus.lostfound.enums.Role;
 import com.campus.lostfound.enums.UserStatus;
+import com.campus.lostfound.service.OtpService;
 import com.campus.lostfound.service.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,17 +30,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
 public class UserController {
 
     private final UserService userService;
+    private final OtpService otpService;
     private final SecurityContextRepository securityContextRepository;
 
-    public UserController(UserService userService, SecurityContextRepository securityContextRepository) {
+    public UserController(
+            UserService userService,
+            OtpService otpService,
+            SecurityContextRepository securityContextRepository
+    ) {
         this.userService = userService;
+        this.otpService = otpService;
         this.securityContextRepository = securityContextRepository;
     }
 
@@ -50,6 +56,12 @@ public class UserController {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
+        otpService.consumeVerificationToken(
+                request.collegeEmail(),
+                request.mobileNumber(),
+                request.verificationToken()
+        );
+
         // Public self-registration always assigns Role.STUDENT to prevent privilege escalation
         User user = User.builder()
                 .fullName(request.fullName())
@@ -77,7 +89,7 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UserResponse> createUserAsAdmin(@Valid @RequestBody RegisterUserRequest request) {
+    public ResponseEntity<UserResponse> createUserAsAdmin(@Valid @RequestBody AdminCreateUserRequest request) {
         User user = User.builder()
                 .fullName(request.fullName())
                 .rollNumber(request.rollNumber())
@@ -131,8 +143,18 @@ public class UserController {
             @NotBlank(message = "Full name is required") String fullName,
             @NotBlank(message = "Roll number is required") String rollNumber,
             @NotBlank(message = "College email is required") @Email(message = "Invalid email format") String collegeEmail,
+            @NotBlank(message = "Mobile number is required") String mobileNumber,
+            @NotBlank(message = "Password is required") @Size(min = 8, message = "Password must be at least 8 characters") String password,
+            @NotBlank(message = "OTP verification token is required") String verificationToken,
+            Role role
+    ) {}
+
+    public record AdminCreateUserRequest(
+            @NotBlank(message = "Full name is required") String fullName,
+            @NotBlank(message = "Roll number is required") String rollNumber,
+            @NotBlank(message = "College email is required") @Email(message = "Invalid email format") String collegeEmail,
             String mobileNumber,
-            @NotBlank(message = "Password is required") String password,
+            @NotBlank(message = "Password is required") @Size(min = 8, message = "Password must be at least 8 characters") String password,
             Role role
     ) {}
 
