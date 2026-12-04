@@ -27,6 +27,8 @@ USER appuser
 
 ENV PORT=8080
 ENV UPLOAD_DIR=/app/uploads
+ENV UPLOAD_STORAGE=database
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65.0 -Xss512k"
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

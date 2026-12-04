@@ -1,6 +1,11 @@
 package com.campus.lostfound.service;
 
+import com.campus.lostfound.entity.UploadedImage;
+import com.campus.lostfound.repository.UploadedImageRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.MediaType;
@@ -33,9 +38,26 @@ public class ImageStorageService {
     );
 
     private final Path uploadRoot;
+    private final UploadedImageRepository uploadedImageRepository;
+    private final boolean useDatabaseStorage;
 
-    public ImageStorageService(@Value("${app.upload.dir:uploads}") String uploadDir) {
+    public ImageStorageService(String uploadDir) {
+        this(uploadDir, "filesystem", (UploadedImageRepository) null);
+    }
+
+    @Autowired
+    public ImageStorageService(
+            @Value("${app.upload.dir:uploads}") String uploadDir,
+            @Value("${app.upload.storage:database}") String storageMode,
+            ObjectProvider<UploadedImageRepository> repositoryProvider
+    ) {
+        this(uploadDir, storageMode, repositoryProvider.getIfAvailable());
+    }
+
+    ImageStorageService(String uploadDir, String storageMode, UploadedImageRepository uploadedImageRepository) {
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        this.uploadedImageRepository = uploadedImageRepository;
+        this.useDatabaseStorage = "database".equalsIgnoreCase(storageMode) && uploadedImageRepository != null;
     }
 
     public String storeImage(MultipartFile file) {
@@ -55,6 +77,11 @@ public class ImageStorageService {
 
         String filename = UUID.randomUUID() + extension;
         try {
+            if (useDatabaseStorage) {
+                uploadedImageRepository.save(new UploadedImage(filename, normalizedType, file.getBytes()));
+                return "/api/items/images/" + filename;
+            }
+
             Files.createDirectories(uploadRoot);
             Path target = uploadRoot.resolve(filename).normalize();
             if (!target.startsWith(uploadRoot)) {
@@ -73,6 +100,15 @@ public class ImageStorageService {
         if (filename == null || !SAFE_FILENAME_PATTERN.matcher(filename).matches()) {
             return Optional.empty();
         }
+
+        if (useDatabaseStorage) {
+            return uploadedImageRepository.findById(filename)
+                    .map(img -> new StoredImage(
+                            new ByteArrayResource(img.getData()),
+                            MediaType.parseMediaType(img.getContentType())
+                    ));
+        }
+
         Path filePath = uploadRoot.resolve(filename).normalize();
         if (!filePath.startsWith(uploadRoot) || !Files.exists(filePath) || !Files.isReadable(filePath)) {
             return Optional.empty();
