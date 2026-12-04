@@ -5,7 +5,6 @@ import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
-import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -32,42 +31,78 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         }
 
         String trimmed = databaseUrl.trim();
-        if (!trimmed.startsWith("postgres://") && !trimmed.startsWith("postgresql://")) {
+        String remainder;
+        if (trimmed.startsWith("postgresql://")) {
+            remainder = trimmed.substring("postgresql://".length());
+        } else if (trimmed.startsWith("postgres://")) {
+            remainder = trimmed.substring("postgres://".length());
+        } else {
             return;
         }
 
-        URI uri = URI.create(trimmed);
-        String host = uri.getHost();
-        String path = uri.getPath();
-        if (host == null || host.isBlank() || path == null || path.length() <= 1) {
+        if (trimmed.contains("[YOUR-DATABASE-PASSWORD]")) {
+            throw new IllegalStateException(
+                    "DATABASE_URL still contains the placeholder '[YOUR-DATABASE-PASSWORD]'. "
+                            + "Replace it in Render Environment Variables with your real database password "
+                            + "(and on Supabase, use the IPv4 Session Pooler URL on port 5432)."
+            );
+        }
+
+        int slashIdx = remainder.indexOf('/');
+        if (slashIdx <= 0 || slashIdx == remainder.length() - 1) {
             return;
         }
 
-        int port = uri.getPort() > 0 ? uri.getPort() : 5432;
-        String databaseName = path.startsWith("/") ? path.substring(1) : path;
+        String authority = remainder.substring(0, slashIdx);
+        String pathAndQuery = remainder.substring(slashIdx + 1);
+
+        String userInfo = null;
+        String hostPort = authority;
+        int atIdx = authority.lastIndexOf('@');
+        if (atIdx >= 0) {
+            userInfo = authority.substring(0, atIdx);
+            hostPort = authority.substring(atIdx + 1);
+        }
+
+        String host = hostPort;
+        int port = 5432;
+        int colonIdx = hostPort.lastIndexOf(':');
+        if (colonIdx > 0) {
+            host = hostPort.substring(0, colonIdx);
+            port = Integer.parseInt(hostPort.substring(colonIdx + 1));
+        }
+
+        if (host.isBlank() || pathAndQuery.isBlank()) {
+            return;
+        }
+
         StringBuilder jdbcUrl = new StringBuilder("jdbc:postgresql://")
                 .append(host)
                 .append(':')
                 .append(port)
                 .append('/')
-                .append(databaseName);
-        if (uri.getRawQuery() != null && !uri.getRawQuery().isBlank()) {
-            jdbcUrl.append('?').append(uri.getRawQuery());
-        }
+                .append(pathAndQuery);
 
         Map<String, Object> derived = new HashMap<>();
         derived.put("spring.datasource.url", jdbcUrl.toString());
         derived.put("spring.datasource.driver-class-name", "org.postgresql.Driver");
 
-        String userInfo = uri.getRawUserInfo();
         if (userInfo != null && !userInfo.isBlank()) {
             String[] parts = userInfo.split(":", 2);
-            derived.put("spring.datasource.username", URLDecoder.decode(parts[0], StandardCharsets.UTF_8));
+            derived.put("spring.datasource.username", decodeIfEncoded(parts[0]));
             if (parts.length > 1) {
-                derived.put("spring.datasource.password", URLDecoder.decode(parts[1], StandardCharsets.UTF_8));
+                derived.put("spring.datasource.password", decodeIfEncoded(parts[1]));
             }
         }
 
         environment.getPropertySources().addFirst(new MapPropertySource(PROPERTY_SOURCE_NAME, derived));
+    }
+
+    private String decodeIfEncoded(String value) {
+        try {
+            return URLDecoder.decode(value, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ex) {
+            return value;
+        }
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.mock.env.MockEnvironment;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DatabaseUrlEnvironmentPostProcessorTest {
 
@@ -51,5 +52,28 @@ class DatabaseUrlEnvironmentPostProcessorTest {
         processor.postProcessEnvironment(env, new SpringApplication());
 
         assertThat(env.getProperty("spring.datasource.url")).isNull();
+    }
+
+    @Test
+    void postProcessEnvironment_handlesUnencodedSpecialCharsInPassword() {
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("DATABASE_URL", "postgresql://postgres.abc:MyP@ss#123!@aws-0-ap-south-1.pooler.supabase.com:5432/postgres");
+
+        processor.postProcessEnvironment(env, new SpringApplication());
+
+        assertThat(env.getProperty("spring.datasource.url"))
+                .isEqualTo("jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres");
+        assertThat(env.getProperty("spring.datasource.username")).isEqualTo("postgres.abc");
+        assertThat(env.getProperty("spring.datasource.password")).isEqualTo("MyP@ss#123!");
+    }
+
+    @Test
+    void postProcessEnvironment_rejectsSupabasePasswordPlaceholder() {
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("DATABASE_URL", "postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.xyz.supabase.co:5432/postgres");
+
+        assertThatThrownBy(() -> processor.postProcessEnvironment(env, new SpringApplication()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("[YOUR-DATABASE-PASSWORD]");
     }
 }
