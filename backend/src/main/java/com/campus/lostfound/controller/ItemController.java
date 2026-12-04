@@ -1,0 +1,144 @@
+package com.campus.lostfound.controller;
+
+import com.campus.lostfound.entity.Item;
+import com.campus.lostfound.enums.ItemCategory;
+import com.campus.lostfound.enums.ItemStatus;
+import com.campus.lostfound.enums.ItemType;
+import com.campus.lostfound.service.ItemService;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/items")
+@CrossOrigin(origins = "*")
+public class ItemController {
+
+    private final ItemService itemService;
+
+    public ItemController(ItemService itemService) {
+        this.itemService = itemService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ItemResponse> createItem(
+            @Valid @RequestBody CreateItemRequest request,
+            Authentication authentication
+    ) {
+        LocalDateTime eventTime = request.eventDate() != null ? request.eventDate() : LocalDateTime.now();
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        String ownerEmail = (isAdmin && request.userEmail() != null && !request.userEmail().isBlank())
+                ? request.userEmail()
+                : (authentication != null && authentication.getName() != null && authentication.getName().contains("@"))
+                        ? authentication.getName()
+                        : request.userEmail();
+
+        Item item = Item.builder()
+                .title(request.title())
+                .description(request.description())
+                .type(request.type())
+                .category(request.category())
+                .location(request.location())
+                .eventDate(eventTime)
+                .imageUrl(request.imageUrl())
+                .contactInfo(request.contactInfo())
+                .userEmail(ownerEmail)
+                .status(ItemStatus.OPEN)
+                .build();
+
+        Item savedItem = itemService.createItem(item);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ItemResponse.fromItem(savedItem));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ItemResponse>> getItems(
+            @RequestParam(required = false) ItemType type,
+            @RequestParam(required = false) ItemCategory category,
+            @RequestParam(required = false) String query
+    ) {
+        List<ItemResponse> items = itemService.searchItems(type, category, query).stream()
+                .map(ItemResponse::fromItem)
+                .toList();
+        return ResponseEntity.ok(items);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ItemResponse> getItemById(@PathVariable Long id) {
+        return itemService.getItemById(id)
+                .map(item -> ResponseEntity.ok(ItemResponse.fromItem(item)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ItemResponse> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody StatusUpdateRequest request
+    ) {
+        Item updatedItem = itemService.updateItemStatus(id, request.status());
+        return ResponseEntity.ok(ItemResponse.fromItem(updatedItem));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteItem(@PathVariable Long id) {
+        itemService.deleteItem(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    public record CreateItemRequest(
+            @NotBlank(message = "Title is required") String title,
+            String description,
+            @NotNull(message = "Item type is required") ItemType type,
+            @NotNull(message = "Item category is required") ItemCategory category,
+            @NotBlank(message = "Location is required") String location,
+            @JsonFormat(pattern = "yyyy-MM-dd['T'HH:mm[:ss[.SSS]][XXX][X]]") LocalDateTime eventDate,
+            String imageUrl,
+            String contactInfo,
+            String userEmail
+    ) {}
+
+    public record StatusUpdateRequest(
+            @NotNull(message = "Status is required") @JsonProperty("status") ItemStatus status
+    ) {}
+
+    public record ItemResponse(
+            Long id,
+            String title,
+            String description,
+            ItemType type,
+            ItemCategory category,
+            ItemStatus status,
+            String location,
+            LocalDateTime eventDate,
+            String imageUrl,
+            String contactInfo,
+            String userEmail,
+            LocalDateTime createdAt
+    ) {
+        public static ItemResponse fromItem(Item item) {
+            return new ItemResponse(
+                    item.getId(),
+                    item.getTitle(),
+                    item.getDescription(),
+                    item.getType(),
+                    item.getCategory(),
+                    item.getStatus(),
+                    item.getLocation(),
+                    item.getEventDate(),
+                    item.getImageUrl(),
+                    item.getContactInfo(),
+                    item.getUserEmail(),
+                    item.getCreatedAt()
+            );
+        }
+    }
+}
