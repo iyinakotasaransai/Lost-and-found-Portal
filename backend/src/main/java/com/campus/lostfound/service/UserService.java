@@ -1,6 +1,7 @@
 package com.campus.lostfound.service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,14 +26,14 @@ public class UserService {
 
     @Transactional
     public User createUser(User user) {
-        String collegeEmail = user.getCollegeEmail() == null ? null : user.getCollegeEmail().trim();
+        String collegeEmail = user.getCollegeEmail() == null ? null : user.getCollegeEmail().trim().toLowerCase(Locale.ROOT);
         String rollNumber = user.getRollNumber() == null ? null : user.getRollNumber().trim();
 
-        if (collegeEmail != null && userRepository.existsByCollegeEmail(collegeEmail)) {
+        if (collegeEmail != null && userRepository.existsByCollegeEmailIgnoreCase(collegeEmail)) {
             throw new IllegalArgumentException("College email already exists");
         }
 
-        if (rollNumber != null && userRepository.existsByRollNumber(rollNumber)) {
+        if (rollNumber != null && userRepository.existsByRollNumberIgnoreCase(rollNumber)) {
             throw new IllegalArgumentException("Roll number already exists");
         }
 
@@ -55,13 +56,13 @@ public class UserService {
     }
 
     public Optional<User> getUserByCollegeEmail(String collegeEmail) {
-        if (collegeEmail == null) return Optional.empty();
-        return userRepository.findByCollegeEmail(collegeEmail);
+        if (collegeEmail == null || collegeEmail.isBlank()) return Optional.empty();
+        return userRepository.findByCollegeEmailIgnoreCase(collegeEmail.trim());
     }
 
     public Optional<User> getUserByRollNumber(String rollNumber) {
-        if (rollNumber == null) return Optional.empty();
-        return userRepository.findByRollNumber(rollNumber);
+        if (rollNumber == null || rollNumber.isBlank()) return Optional.empty();
+        return userRepository.findByRollNumberIgnoreCase(rollNumber.trim());
     }
 
     public User authenticate(String identifier, String rawPassword) {
@@ -69,9 +70,9 @@ public class UserService {
             throw new IllegalArgumentException("Identifier and password are required");
         }
         String cleanId = identifier.trim();
-        Optional<User> userOpt = userRepository.findByCollegeEmail(cleanId);
+        Optional<User> userOpt = userRepository.findByCollegeEmailIgnoreCase(cleanId);
         if (userOpt.isEmpty()) {
-            userOpt = userRepository.findByRollNumber(cleanId);
+            userOpt = userRepository.findByRollNumberIgnoreCase(cleanId);
         }
 
         if (userOpt.isEmpty()) {
@@ -101,8 +102,8 @@ public class UserService {
         }
 
         if (updatedUser.getCollegeEmail() != null) {
-            String newEmail = updatedUser.getCollegeEmail().trim();
-            if (!newEmail.equals(existingUser.getCollegeEmail()) && userRepository.existsByCollegeEmail(newEmail)) {
+            String newEmail = updatedUser.getCollegeEmail().trim().toLowerCase(Locale.ROOT);
+            if (!newEmail.equalsIgnoreCase(existingUser.getCollegeEmail()) && userRepository.existsByCollegeEmailIgnoreCase(newEmail)) {
                 throw new IllegalArgumentException("College email already exists");
             }
             existingUser.setCollegeEmail(newEmail);
@@ -110,7 +111,7 @@ public class UserService {
 
         if (updatedUser.getRollNumber() != null) {
             String newRollNumber = updatedUser.getRollNumber().trim();
-            if (!newRollNumber.equals(existingUser.getRollNumber()) && userRepository.existsByRollNumber(newRollNumber)) {
+            if (!newRollNumber.equalsIgnoreCase(existingUser.getRollNumber()) && userRepository.existsByRollNumberIgnoreCase(newRollNumber)) {
                 throw new IllegalArgumentException("Roll number already exists");
             }
             existingUser.setRollNumber(newRollNumber);
@@ -159,8 +160,13 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long id) {
-        if (id == null || !userRepository.existsById(id)) {
-            throw new IllegalArgumentException("User not found with id: " + id);
+        if (id == null) {
+            throw new IllegalArgumentException("User id must not be null");
+        }
+        User target = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + id));
+        if (target.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException("Administrator accounts cannot be deleted.");
         }
         userRepository.deleteById(id);
     }

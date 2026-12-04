@@ -93,10 +93,28 @@ class UserServiceTest {
                 .status(UserStatus.ACTIVE)
                 .build();
 
-        when(userRepository.findByCollegeEmail("student@campus.edu")).thenReturn(Optional.of(user));
+        when(userRepository.findByCollegeEmailIgnoreCase("student@campus.edu")).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> userService.authenticate("student@campus.edu", hash))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void authenticate_matchesEmailCaseInsensitively() {
+        String hash = passwordEncoder.encode("student123");
+        User user = User.builder()
+                .id(2L)
+                .collegeEmail("student@campus.edu")
+                .passwordHash(hash)
+                .role(Role.STUDENT)
+                .status(UserStatus.ACTIVE)
+                .build();
+
+        when(userRepository.findByCollegeEmailIgnoreCase("Student@Campus.EDU")).thenReturn(Optional.of(user));
+
+        User authenticated = userService.authenticate("  Student@Campus.EDU  ", "student123");
+
+        assertThat(authenticated.getCollegeEmail()).isEqualTo("student@campus.edu");
     }
 
     @Test
@@ -110,10 +128,26 @@ class UserServiceTest {
                 .status(UserStatus.PENDING_APPROVAL)
                 .build();
 
-        when(userRepository.findByCollegeEmail("pending@campus.edu")).thenReturn(Optional.of(user));
+        when(userRepository.findByCollegeEmailIgnoreCase("pending@campus.edu")).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> userService.authenticate("pending@campus.edu", "student123"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not active");
+    }
+
+    @Test
+    void deleteUser_rejectsAdminAccount() {
+        User admin = User.builder()
+                .id(1L)
+                .collegeEmail("admin@campus.edu")
+                .role(Role.ADMIN)
+                .status(UserStatus.ACTIVE)
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> userService.deleteUser(1L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Administrator accounts cannot be deleted");
     }
 }

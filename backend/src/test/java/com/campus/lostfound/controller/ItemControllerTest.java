@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -130,13 +131,27 @@ class ItemControllerTest {
                 .location("Gym")
                 .build();
 
-        when(itemService.updateItemStatus(eq(5L), eq(ItemStatus.RESOLVED))).thenReturn(item);
+        when(itemService.updateItemStatusForActor(eq(5L), eq(ItemStatus.RESOLVED), eq("user"), eq(false)))
+                .thenReturn(item);
 
         mockMvc.perform(patch("/api/items/5/status")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"RESOLVED\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESOLVED"));
+    }
+
+    @Test
+    @WithMockUser(username = "student@campus.edu", roles = "STUDENT")
+    void updateStatus_whenDeniedByService_shouldReturnForbidden() throws Exception {
+        when(itemService.updateItemStatusForActor(eq(5L), eq(ItemStatus.CLOSED), eq("student@campus.edu"), eq(false)))
+                .thenThrow(new AccessDeniedException("Only administrators can close listings."));
+
+        mockMvc.perform(patch("/api/items/5/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"CLOSED\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Only administrators can close listings."));
     }
 
     @Test

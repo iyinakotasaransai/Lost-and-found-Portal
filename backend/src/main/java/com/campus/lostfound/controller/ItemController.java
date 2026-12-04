@@ -82,9 +82,13 @@ public class ItemController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<ItemResponse> updateStatus(
             @PathVariable Long id,
-            @Valid @RequestBody StatusUpdateRequest request
+            @Valid @RequestBody StatusUpdateRequest request,
+            Authentication authentication
     ) {
-        Item updatedItem = itemService.updateItemStatus(id, request.status());
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        String actorEmail = authentication != null ? authentication.getName() : null;
+        Item updatedItem = itemService.updateItemStatusForActor(id, request.status(), actorEmail, isAdmin);
         return ResponseEntity.ok(ItemResponse.fromItem(updatedItem));
     }
 
