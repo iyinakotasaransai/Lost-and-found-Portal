@@ -48,10 +48,13 @@ class AuthControllerTest {
 
     @Test
     void config_returnsAuthFlags() throws Exception {
+        when(otpService.isEmailDeliveryConfigured()).thenReturn(false);
+
         mockMvc.perform(get("/api/auth/config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.demoLoginEnabled").value(true))
-                .andExpect(jsonPath("$.otpDemoMode").value(true));
+                .andExpect(jsonPath("$.otpDemoMode").value(true))
+                .andExpect(jsonPath("$.emailOtpEnabled").value(false));
     }
 
     @Test

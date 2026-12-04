@@ -63,7 +63,8 @@ public class AuthController {
     public ResponseEntity<Map<String, Boolean>> config() {
         return ResponseEntity.ok(Map.of(
                 "demoLoginEnabled", exposeDemoLogin,
-                "otpDemoMode", exposeDemoOtp
+                "otpDemoMode", exposeDemoOtp,
+                "emailOtpEnabled", otpService.isEmailDeliveryConfigured()
         ));
     }
 

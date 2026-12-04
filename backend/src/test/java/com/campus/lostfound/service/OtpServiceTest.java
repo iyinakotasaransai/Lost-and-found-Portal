@@ -2,9 +2,14 @@ package com.campus.lostfound.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class OtpServiceTest {
 
@@ -44,5 +49,19 @@ class OtpServiceTest {
         assertThatThrownBy(() -> otpService.verifyOtp("student@campus.edu", "555-0199", code))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Too many");
+    }
+
+    @Test
+    void sendOtp_whenMailConfigured_dispatchesEmail() {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        OtpService mailOtpService = new OtpService(mailSender, "smtp.campus.edu", "noreply@campus.edu");
+
+        String code = mailOtpService.sendOtp("student@campus.edu", "555-0155");
+
+        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(captor.capture());
+        SimpleMailMessage sent = captor.getValue();
+        assertThat(sent.getTo()).containsExactly("student@campus.edu");
+        assertThat(sent.getText()).contains(code);
     }
 }

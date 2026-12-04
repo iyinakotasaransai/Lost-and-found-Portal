@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   Compass,
+  Download,
   FileText,
   Key,
   Lock,
@@ -29,7 +30,13 @@ const INITIAL_REG_DATA = {
   confirmPassword: '',
 };
 
-export default function AuthGateway({ toastMsg, showToast, onAuthenticated }) {
+export default function AuthGateway({
+  toastMsg,
+  showToast,
+  onAuthenticated,
+  canInstall,
+  onInstallApp,
+}) {
   const [authMode, setAuthMode] = useState('LOGIN');
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -209,9 +216,17 @@ export default function AuthGateway({ toastMsg, showToast, onAuthenticated }) {
           </div>
           <span>CampusReclaim</span>
         </div>
-        <div className="portal-badge-pill">
-          <ShieldCheck size={16} color="#10b981" />
-          <span>Official Campus Portal</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {canInstall && (
+            <button type="button" className="btn-secondary" onClick={onInstallApp}>
+              <Download size={16} />
+              <span>Install App</span>
+            </button>
+          )}
+          <div className="portal-badge-pill">
+            <ShieldCheck size={16} color="#10b981" />
+            <span>Official Campus Portal</span>
+          </div>
         </div>
       </header>
 

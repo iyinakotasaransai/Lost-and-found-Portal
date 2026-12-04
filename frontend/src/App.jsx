@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Search, PlusCircle, Filter, UserCheck, Compass,
-  Shield, LogOut, Sparkles, Users, Layers, FileText,
+  Shield, LogOut, Sparkles, Users, Layers, FileText, Download,
 } from 'lucide-react';
 import { api } from './api/client';
+import { useInstallPrompt } from './hooks/useInstallPrompt';
 import AuthGateway from './components/AuthGateway';
 import UserManagementTable from './components/UserManagementTable';
 import ItemCard from './components/ItemCard';
@@ -37,6 +38,7 @@ function App() {
   const [showReportModal, setShowReportModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const { canInstall, promptInstall } = useInstallPrompt();
 
   // Toast Notification with debounced timeout cleanup
   const [toastMsg, setToastMsg] = useState('');
@@ -280,6 +282,8 @@ function App() {
         toastMsg={toastMsg}
         showToast={showToast}
         onAuthenticated={handleAuthenticated}
+        canInstall={canInstall}
+        onInstallApp={promptInstall}
       />
     );
   }
@@ -305,6 +309,12 @@ function App() {
         </div>
 
         <div className="nav-actions">
+          {canInstall && (
+            <button type="button" className="btn-secondary" onClick={promptInstall}>
+              <Download size={16} />
+              <span>Install App</span>
+            </button>
+          )}
           <div className="user-profile-bar">
             <div className={`user-badge ${isAdmin ? 'badge-admin' : 'badge-student'}`}>
               {isAdmin ? <Shield size={16} /> : <UserCheck size={16} />}

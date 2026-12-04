@@ -3,11 +3,57 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#3b82f6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
     <title>CampusReclaim — Campus Lost &amp; Found Portal</title>
+    <meta
+      name="description"
+      content="CampusReclaim is a verified campus lost and found portal for reporting, tracing, and reclaiming lost property with live photo uploads and admin moderation."
+    />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CampusReclaim — Campus Lost &amp; Found Portal" />
+    <meta
+      property="og:description"
+      content="Report, search, and claim lost and found items across campus securely with verified student accounts."
+    />
+    <meta property="og:image" content="/campus_portal_hero.jpg" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CampusReclaim — Campus Lost &amp; Found Portal" />
+    <meta
+      name="twitter:description"
+      content="Report, search, and claim lost and found items across campus securely with verified student accounts."
+    />
+    <meta name="twitter:image" content="/campus_portal_hero.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "CampusReclaim — Campus Lost & Found Portal",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web, Android, iOS",
+        "description": "Authenticated campus platform for reporting, tracing, and claiming lost property."
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 720px; margin: 3rem auto; padding: 1.5rem; font-family: system-ui, sans-serif; color: #f8fafc; background: #0b0f19;">
+        <h1>CampusReclaim — Campus Lost &amp; Found Portal</h1>
+        <p>A unified, authenticated platform for reporting, tracing, and claiming lost property across campus. Please enable JavaScript to sign in or register.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

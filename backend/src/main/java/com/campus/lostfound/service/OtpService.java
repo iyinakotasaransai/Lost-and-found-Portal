@@ -2,6 +2,12 @@ package com.campus.lostfound.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -24,13 +30,61 @@ public class OtpService {
 
     private final SecureRandom secureRandom = new SecureRandom();
     private final Map<String, OtpEntry> otpStore = new ConcurrentHashMap<>();
+    private final JavaMailSender mailSender;
+    private final String mailHost;
+    private final String emailFrom;
+
+    public OtpService() {
+        this((JavaMailSender) null, "", "noreply@campusreclaim.local");
+    }
+
+    @Autowired
+    public OtpService(
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            @Value("${spring.mail.host:}") String mailHost,
+            @Value("${app.otp.email-from:noreply@campusreclaim.local}") String emailFrom
+    ) {
+        this(mailSenderProvider.getIfAvailable(), mailHost, emailFrom);
+    }
+
+    OtpService(JavaMailSender mailSender, String mailHost, String emailFrom) {
+        this.mailSender = mailSender;
+        this.mailHost = mailHost == null ? "" : mailHost.trim();
+        this.emailFrom = (emailFrom == null || emailFrom.isBlank()) ? "noreply@campusreclaim.local" : emailFrom.trim();
+    }
+
+    public boolean isEmailDeliveryConfigured() {
+        return mailSender != null && !mailHost.isBlank();
+    }
 
     public String sendOtp(String collegeEmail, String mobileNumber) {
         String key = buildKey(collegeEmail, mobileNumber);
+        String normalizedEmail = collegeEmail.trim().toLowerCase(Locale.ROOT);
         String code = String.format("%06d", secureRandom.nextInt(1_000_000));
         otpStore.put(key, new OtpEntry(code, Instant.now().plus(OTP_TTL), 0, null, null));
-        log.info("Generated registration OTP for email={} mobile={}", collegeEmail.trim().toLowerCase(Locale.ROOT), mobileNumber.trim());
+
+        if (isEmailDeliveryConfigured()) {
+            sendOtpEmail(normalizedEmail, code);
+        } else {
+            log.info("Generated registration OTP for email={} mobile={}", normalizedEmail, mobileNumber.trim());
+        }
         return code;
+    }
+
+    private void sendOtpEmail(String recipientEmail, String code) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(emailFrom);
+            message.setTo(recipientEmail);
+            message.setSubject("CampusReclaim Verification Code");
+            message.setText("Your CampusReclaim registration verification code is: " + code
+                    + "\n\nThis code expires in 5 minutes. If you did not request this, ignore this email.");
+            mailSender.send(message);
+            log.info("Dispatched registration OTP email to {}", recipientEmail);
+        } catch (MailException ex) {
+            log.error("Failed to send OTP email to {}", recipientEmail, ex);
+            throw new IllegalStateException("Unable to send verification email. Please verify SMTP settings.", ex);
+        }
     }
 
     public String verifyOtp(String collegeEmail, String mobileNumber, String otp) {
