@@ -59,24 +59,41 @@ class AuthControllerTest {
 
     @Test
     void sendAndVerifyOtp_succeeds() throws Exception {
-        when(userService.getUserByCollegeEmail("new@campus.edu")).thenReturn(Optional.empty());
-        when(otpService.sendOtp("new@campus.edu", "555-0101")).thenReturn("654321");
-        when(otpService.verifyOtp("new@campus.edu", "555-0101", "654321")).thenReturn("tok-123");
+        when(userService.getUserByCollegeEmail("new@campus.com")).thenReturn(Optional.empty());
+        when(otpService.sendOtp("new@campus.com", "+1 5550101234")).thenReturn("654321");
+        when(otpService.verifyOtp("new@campus.com", "+1 5550101234", "654321")).thenReturn("tok-123");
 
         mockMvc.perform(post("/api/auth/otp/send")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"collegeEmail\": \"new@campus.edu\", \"mobileNumber\": \"555-0101\"}"))
+                        .content("{\"collegeEmail\": \"new@campus.com\", \"mobileNumber\": \"+1 5550101234\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.demoOtp").value("654321"));
 
         mockMvc.perform(post("/api/auth/otp/verify")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"collegeEmail\": \"new@campus.edu\", \"mobileNumber\": \"555-0101\", \"otp\": \"654321\"}"))
+                        .content("{\"collegeEmail\": \"new@campus.com\", \"mobileNumber\": \"+1 5550101234\", \"otp\": \"654321\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verified").value(true))
                 .andExpect(jsonPath("$.verificationToken").value("tok-123"));
+    }
+
+    @Test
+    void sendOtp_rejectsNonComEmailAndInvalidPhone() throws Exception {
+        mockMvc.perform(post("/api/auth/otp/send")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"collegeEmail\": \"new@campus.edu\", \"mobileNumber\": \"+1 5550101234\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Email must be a valid .com address"));
+
+        mockMvc.perform(post("/api/auth/otp/send")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"collegeEmail\": \"new@campus.com\", \"mobileNumber\": \"+1 55501\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Mobile number must include a country code and 10 digits"));
     }
 
     @Test
@@ -107,6 +124,29 @@ class AuthControllerTest {
                         .content("{\"identifier\": \"admin@campus.edu\", \"password\": \"admin123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.collegeEmail").value("admin@campus.edu"))
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
+    void login_withRollNumber_returnsUser() throws Exception {
+        User admin = User.builder()
+                .id(1L)
+                .fullName("Campus Security Admin")
+                .rollNumber("Admin001")
+                .collegeEmail("admin@campus.com")
+                .role(Role.ADMIN)
+                .status(UserStatus.ACTIVE)
+                .verifiedBadge(true)
+                .build();
+
+        when(userService.authenticate("Admin001", "admin123")).thenReturn(admin);
+
+        mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\": \"Admin001\", \"password\": \"admin123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rollNumber").value("Admin001"))
                 .andExpect(jsonPath("$.role").value("ADMIN"));
     }
 

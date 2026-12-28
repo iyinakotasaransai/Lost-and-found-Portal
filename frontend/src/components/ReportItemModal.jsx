@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, RefreshCw, Upload, X } from 'lucide-react';
+import { AlertCircle, Camera, CameraOff, Phone, RefreshCw, Upload, X } from 'lucide-react';
 import { api } from '../api/client';
+import { getCountryByIso, parsePhoneWithCountry } from '../data/countryCodes';
+import { formatPhoneNumber, isValidPhoneDigits } from '../utils/validation';
+import PhoneInputGroup from './PhoneInputGroup';
 
 const MAX_IMAGE_DIMENSION = 1280;
 const JPEG_QUALITY = 0.82;
@@ -49,16 +52,19 @@ function compressFileToJpegBlob(file) {
   });
 }
 
-export default function ReportItemModal({ initialContactInfo, onClose, onSubmit }) {
+export default function ReportItemModal({ initialPhoneNumber, onClose, onSubmit }) {
+  const initialPhone = parsePhoneWithCountry(initialPhoneNumber);
   const [newItem, setNewItem] = useState({
     title: '',
     description: '',
     type: 'LOST',
     category: 'ELECTRONICS',
     location: '',
-    contactInfo: initialContactInfo,
+    countryIso: initialPhone.countryIso,
+    phoneDigits: initialPhone.digits,
     imageUrl: '',
   });
+  const [formError, setFormError] = useState('');
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -161,7 +167,25 @@ export default function ReportItemModal({ initialContactInfo, onClose, onSubmit 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isUploadingImage) return;
-    const ok = await onSubmit(newItem);
+    setFormError('');
+
+    if (!isValidPhoneDigits(newItem.phoneDigits)) {
+      setFormError('Phone number must be exactly 10 digits (numbers only).');
+      return;
+    }
+
+    const country = getCountryByIso(newItem.countryIso);
+    const contactPhone = formatPhoneNumber(country.code, newItem.phoneDigits);
+
+    const ok = await onSubmit({
+      title: newItem.title,
+      description: newItem.description,
+      type: newItem.type,
+      category: newItem.category,
+      location: newItem.location,
+      contactInfo: contactPhone,
+      imageUrl: newItem.imageUrl,
+    });
     if (ok) {
       stopCamera();
     }
@@ -173,7 +197,9 @@ export default function ReportItemModal({ initialContactInfo, onClose, onSubmit 
         <div className="modal-header">
           <h2 className="modal-title">Report an Item</h2>
           <button
+            type="button"
             className="close-btn"
+            aria-label="Close report modal"
             onClick={() => {
               stopCamera();
               onClose();
@@ -237,15 +263,17 @@ export default function ReportItemModal({ initialContactInfo, onClose, onSubmit 
           </div>
 
           <div className="form-group">
-            <label className="form-label">Contact Details</label>
-            <input
-              type="text"
-              required
-              className="form-input"
-              placeholder="Phone number or college email"
-              value={newItem.contactInfo}
-              onChange={(e) => setNewItem({ ...newItem, contactInfo: e.target.value })}
+            <label className="form-label">
+              <Phone size={14} /> Contact Phone Number
+            </label>
+            <PhoneInputGroup
+              countryIso={newItem.countryIso}
+              phoneDigits={newItem.phoneDigits}
+              onCountryChange={(countryIso) => setNewItem({ ...newItem, countryIso })}
+              onDigitsChange={(phoneDigits) => setNewItem({ ...newItem, phoneDigits })}
+              ariaLabelPrefix="Contact phone"
             />
+            <div className="field-hint">Select country code and enter exactly 10 digits (no email needed).</div>
           </div>
 
           <div className="form-group">
@@ -355,6 +383,13 @@ export default function ReportItemModal({ initialContactInfo, onClose, onSubmit 
               onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
             ></textarea>
           </div>
+
+          {formError && (
+            <div className="auth-alert error" style={{ marginBottom: '0.75rem' }}>
+              <AlertCircle size={16} />
+              <span>{formError}</span>
+            </div>
+          )}
 
           <button
             type="submit"

@@ -20,12 +20,24 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { DEFAULT_COUNTRY_ISO, getCountryByIso } from '../data/countryCodes';
+import {
+  formatPhoneNumber,
+  isValidComEmail,
+  isValidFullName,
+  isValidPhoneDigits,
+  isValidRollNumber,
+  sanitizeFullName,
+  sanitizeRollNumber,
+} from '../utils/validation';
+import PhoneInputGroup from './PhoneInputGroup';
 
 const INITIAL_REG_DATA = {
   fullName: '',
   rollNumber: '',
   collegeEmail: '',
-  mobileNumber: '',
+  countryIso: DEFAULT_COUNTRY_ISO,
+  phoneDigits: '',
   password: '',
   confirmPassword: '',
 };
@@ -73,10 +85,10 @@ export default function AuthGateway({
   const fillPreset = (role) => {
     setAuthError('');
     if (role === 'ADMIN') {
-      setLoginIdentifier('admin@campus.edu');
+      setLoginIdentifier('Admin001');
       setLoginPassword('admin123');
     } else {
-      setLoginIdentifier('student@campus.edu');
+      setLoginIdentifier('Stu2026');
       setLoginPassword('student123');
     }
   };
@@ -104,20 +116,38 @@ export default function AuthGateway({
     }
   };
 
+  const formattedRegPhone = () => {
+    const country = getCountryByIso(regData.countryIso);
+    return formatPhoneNumber(country.code, regData.phoneDigits);
+  };
+
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setAuthError('');
 
-    if (!regData.fullName || !regData.rollNumber || !regData.collegeEmail || !regData.mobileNumber) {
-      setAuthError('Please fill in all details including mobile number and college email.');
+    if (!isValidFullName(regData.fullName)) {
+      setAuthError('Full name must contain only uppercase and lowercase letters (A-Z, a-z).');
+      return;
+    }
+    if (!isValidRollNumber(regData.rollNumber)) {
+      setAuthError('Roll number must mix uppercase letters, lowercase letters, and numbers (e.g. Cs2026a).');
+      return;
+    }
+    if (!isValidComEmail(regData.collegeEmail)) {
+      setAuthError('Email must be a valid .com address (e.g. jordan@campus.com).');
+      return;
+    }
+    if (!isValidPhoneDigits(regData.phoneDigits)) {
+      setAuthError('Mobile number must be exactly 10 digits.');
       return;
     }
 
+    const mobileNumber = formattedRegPhone();
     setIsSubmitting(true);
     try {
       const res = await api.post('/auth/otp/send', {
         collegeEmail: regData.collegeEmail.trim(),
-        mobileNumber: regData.mobileNumber.trim(),
+        mobileNumber,
       });
       const serverDemoOtp = res.data?.demoOtp || '';
       setDemoOtp(serverDemoOtp);
@@ -125,12 +155,12 @@ export default function AuthGateway({
       setEnteredOtp('');
       setRegStep(2);
       setOtpSentNotification(
-        res.data?.message || `Verification OTP sent to ${regData.mobileNumber} and ${regData.collegeEmail}`
+        res.data?.message || `Verification OTP sent to ${mobileNumber} and ${regData.collegeEmail}`
       );
       if (serverDemoOtp) {
-        showToast(`📱 Demo SMS OTP for ${regData.mobileNumber}: [ ${serverDemoOtp} ]`);
+        showToast(`Demo SMS OTP for ${mobileNumber}: [ ${serverDemoOtp} ]`);
       } else {
-        showToast(`Verification code sent to ${regData.mobileNumber}`);
+        showToast(`Verification code sent to ${mobileNumber}`);
       }
     } catch (err) {
       setAuthError(err.response?.data?.error || 'Failed to send verification code.');
@@ -147,7 +177,7 @@ export default function AuthGateway({
     try {
       const res = await api.post('/auth/otp/verify', {
         collegeEmail: regData.collegeEmail.trim(),
-        mobileNumber: regData.mobileNumber.trim(),
+        mobileNumber: formattedRegPhone(),
         otp: enteredOtp.trim(),
       });
       setVerificationToken(res.data.verificationToken);
@@ -179,7 +209,7 @@ export default function AuthGateway({
         fullName: regData.fullName.trim(),
         rollNumber: regData.rollNumber.trim(),
         collegeEmail: regData.collegeEmail.trim(),
-        mobileNumber: regData.mobileNumber.trim(),
+        mobileNumber: formattedRegPhone(),
         password: regData.password,
         verificationToken,
       });
@@ -216,7 +246,7 @@ export default function AuthGateway({
           </div>
           <span>CampusReclaim</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           {canInstall && (
             <button type="button" className="btn-secondary" onClick={onInstallApp}>
               <Download size={16} />
@@ -290,40 +320,43 @@ export default function AuthGateway({
             <form onSubmit={handleLoginSubmit} className="gateway-form">
               <div className="form-legend">
                 <h3>Log in to access listings</h3>
-                <p>All campus property data is securely hidden until authentication.</p>
+                <p>Sign in with your Roll Number or registered .com email address.</p>
               </div>
 
               {demoLoginEnabled && (
                 <div className="demo-credentials-box">
-                  <div className="demo-credentials-label">⚡ 1-Click Demo Logins:</div>
+                  <div className="demo-credentials-label">⚡ Main &amp; Demo Accounts (Roll Number or Email):</div>
                   <div className="demo-btn-row">
                     <button
                       type="button"
                       className="btn-demo-fill admin"
                       onClick={() => fillPreset('ADMIN')}
                     >
-                      <Shield size={14} /> Security Admin
+                      <Shield size={14} /> Main Admin (Admin001)
                     </button>
                     <button
                       type="button"
                       className="btn-demo-fill student"
                       onClick={() => fillPreset('STUDENT')}
                     >
-                      <UserCheck size={14} /> Verified Student
+                      <UserCheck size={14} /> Student (Stu2026)
                     </button>
+                  </div>
+                  <div className="demo-credentials-hint">
+                    Main Admin: <code>Admin001</code> / <code>admin@campus.com</code> • Student: <code>Stu2026</code> / <code>student@campus.com</code>
                   </div>
                 </div>
               )}
 
               <div className="form-group">
                 <label className="form-label">
-                  <Mail size={14} /> College Email or Roll Number
+                  <Mail size={14} /> Roll Number or Email (.com)
                 </label>
                 <input
                   type="text"
                   required
                   className="form-input"
-                  placeholder="admin@campus.edu or student@campus.edu"
+                  placeholder="e.g. Admin001 or admin@campus.com"
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
                 />
@@ -380,8 +413,9 @@ export default function AuthGateway({
                       className="form-input"
                       placeholder="e.g. Jordan Miller"
                       value={regData.fullName}
-                      onChange={(e) => setRegData({ ...regData, fullName: e.target.value })}
+                      onChange={(e) => setRegData({ ...regData, fullName: sanitizeFullName(e.target.value) })}
                     />
+                    <div className="field-hint">Uppercase and lowercase letters only.</div>
                   </div>
 
                   <div className="form-group">
@@ -390,19 +424,20 @@ export default function AuthGateway({
                       type="text"
                       required
                       className="form-input"
-                      placeholder="e.g. CS202699"
+                      placeholder="e.g. Cs2026a"
                       value={regData.rollNumber}
-                      onChange={(e) => setRegData({ ...regData, rollNumber: e.target.value })}
+                      onChange={(e) => setRegData({ ...regData, rollNumber: sanitizeRollNumber(e.target.value) })}
                     />
+                    <div className="field-hint">Must mix uppercase letters, lowercase letters, and numbers (e.g. Cs2026a).</div>
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label"><Mail size={14} /> College Email ID</label>
+                    <label className="form-label"><Mail size={14} /> Email Address (.com)</label>
                     <input
                       type="email"
                       required
                       className="form-input"
-                      placeholder="jordan@campus.edu"
+                      placeholder="jordan@campus.com"
                       value={regData.collegeEmail}
                       onChange={(e) => setRegData({ ...regData, collegeEmail: e.target.value })}
                     />
@@ -410,14 +445,14 @@ export default function AuthGateway({
 
                   <div className="form-group">
                     <label className="form-label"><Phone size={14} /> Mobile Phone Number</label>
-                    <input
-                      type="tel"
-                      required
-                      className="form-input"
-                      placeholder="+1 (555) 234-5678"
-                      value={regData.mobileNumber}
-                      onChange={(e) => setRegData({ ...regData, mobileNumber: e.target.value })}
+                    <PhoneInputGroup
+                      countryIso={regData.countryIso}
+                      phoneDigits={regData.phoneDigits}
+                      onCountryChange={(countryIso) => setRegData({ ...regData, countryIso })}
+                      onDigitsChange={(phoneDigits) => setRegData({ ...regData, phoneDigits })}
+                      ariaLabelPrefix="Registration mobile"
                     />
+                    <div className="field-hint">Select country code and enter exactly 10 digits.</div>
                   </div>
 
                   {authError && (
@@ -457,12 +492,13 @@ export default function AuthGateway({
                     <label className="form-label"><Key size={14} /> Enter 6-Digit OTP Code</label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       required
                       maxLength={6}
                       className="form-input otp-digit-input"
                       placeholder="• • • • • •"
                       value={enteredOtp}
-                      onChange={(e) => setEnteredOtp(e.target.value)}
+                      onChange={(e) => setEnteredOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     />
                   </div>
 

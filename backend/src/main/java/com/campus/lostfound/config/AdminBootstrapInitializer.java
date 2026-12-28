@@ -36,7 +36,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
             @Value("${app.bootstrap.admin-email:}") String adminEmail,
             @Value("${app.bootstrap.admin-password:}") String adminPassword,
             @Value("${app.bootstrap.admin-name:Campus Security Admin}") String adminName,
-            @Value("${app.bootstrap.admin-roll:ADMIN001}") String adminRoll
+            @Value("${app.bootstrap.admin-roll:Admin001}") String adminRoll
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;

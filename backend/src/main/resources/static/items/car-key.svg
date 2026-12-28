@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bgKey" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+    <linearGradient id="leather" x1="250" y1="150" x2="420" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c2d12" />
+      <stop offset="100%" stop-color="#431407" />
+    </linearGradient>
+    <linearGradient id="metal" x1="420" y1="170" x2="620" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e2e8f0" />
+      <stop offset="100%" stop-color="#64748b" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bgKey)" />
+  <circle cx="400" cy="225" r="170" fill="#10b981" fill-opacity="0.08" />
+  <!-- Leather Key Fob -->
+  <rect x="200" y="155" width="165" height="140" rx="28" fill="url(#leather)" stroke="#d97706" stroke-width="3" />
+  <rect x="214" y="169" width="137" height="112" rx="20" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6" />
+  <circle cx="282" cy="225" r="24" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5" />
+  <path d="M273 225h18M282 216v18" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" />
+  <!-- Key Ring -->
+  <circle cx="385" cy="225" r="34" stroke="#cbd5e1" stroke-width="10" />
+  <circle cx="385" cy="225" r="34" stroke="#475569" stroke-width="3" stroke-dasharray="8 8" />
+  <!-- Car Key Blade & Head -->
+  <rect x="415" y="175" width="95" height="100" rx="22" fill="#1e293b" stroke="#94a3b8" stroke-width="4" />
+  <circle cx="445" cy="208" r="10" fill="#3b82f6" />
+  <circle cx="445" cy="242" r="10" fill="#64748b" />
+  <rect x="468" y="200" width="24" height="50" rx="6" fill="#0f172a" stroke="#475569" stroke-width="2" />
+  <path d="M510 212h115l12 13-12 13h-16l-8-8-10 8h-16l-8-8-10 8H510v-26z" fill="url(#metal)" />
+  <rect x="526" y="221" width="76" height="6" rx="3" fill="#475569" />
+</svg>

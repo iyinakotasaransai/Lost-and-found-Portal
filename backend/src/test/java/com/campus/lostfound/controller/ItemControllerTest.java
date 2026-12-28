@@ -54,8 +54,8 @@ class ItemControllerTest {
                 .status(ItemStatus.OPEN)
                 .location("Library Floor 3")
                 .eventDate(LocalDateTime.now())
-                .contactInfo("+1234567890")
-                .userEmail("student@campus.edu")
+                .contactInfo("+1 2345678901")
+                .userEmail("student@campus.com")
                 .createdAt(LocalDateTime.now())
                 .build();
 
@@ -69,8 +69,8 @@ class ItemControllerTest {
                     "category": "ELECTRONICS",
                     "location": "Library Floor 3",
                     "eventDate": "2026-11-02T10:00:00",
-                    "contactInfo": "+1234567890",
-                    "userEmail": "student@campus.edu"
+                    "contactInfo": "+1 2345678901",
+                    "userEmail": "student@campus.com"
                 }
                 """;
 
@@ -81,7 +81,7 @@ class ItemControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.title").value("MacBook Air"))
-                .andExpect(jsonPath("$.userEmail").value("student@campus.edu"));
+                .andExpect(jsonPath("$.userEmail").value("student@campus.com"));
     }
 
     @Test
@@ -216,5 +216,26 @@ class ItemControllerTest {
                         .content(json))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    @WithMockUser
+    void createItem_withInvalidContactPhone_shouldReturnBadRequest() throws Exception {
+        String json = """
+                {
+                    "title": "Laptop",
+                    "type": "LOST",
+                    "category": "ELECTRONICS",
+                    "location": "Library",
+                    "contactInfo": "student@campus.com"
+                }
+                """;
+
+        mockMvc.perform(post("/api/items")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Contact phone number must include a country code and 10 digits"));
     }
 }

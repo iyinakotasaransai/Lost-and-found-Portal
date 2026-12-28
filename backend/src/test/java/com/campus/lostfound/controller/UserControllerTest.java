@@ -46,9 +46,9 @@ class UserControllerTest {
         User savedUser = User.builder()
                 .id(1L)
                 .fullName("Alex Smith")
-                .rollNumber("CS-2024-101")
-                .collegeEmail("alex@college.edu")
-                .mobileNumber("555-0102")
+                .rollNumber("Cs2024a")
+                .collegeEmail("alex@college.com")
+                .mobileNumber("+1 5550102345")
                 .passwordHash("hashedPassword")
                 .role(Role.STUDENT)
                 .status(UserStatus.ACTIVE)
@@ -61,9 +61,9 @@ class UserControllerTest {
         String request = """
                 {
                   "fullName": "Alex Smith",
-                  "rollNumber": "CS-2024-101",
-                  "collegeEmail": "alex@college.edu",
-                  "mobileNumber": "555-0102",
+                  "rollNumber": "Cs2024a",
+                  "collegeEmail": "alex@college.com",
+                  "mobileNumber": "+1 5550102345",
                   "password": "password123",
                   "verificationToken": "tok-123",
                   "role": "ADMIN"
@@ -78,8 +78,47 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.fullName").value("Alex Smith"))
                 .andExpect(jsonPath("$.role").value("STUDENT"));
 
-        verify(otpService).consumeVerificationToken("alex@college.edu", "555-0102", "tok-123");
+        verify(otpService).consumeVerificationToken("alex@college.com", "+1 5550102345", "tok-123");
         assertThat(captor.getValue().getRole()).isEqualTo(Role.STUDENT);
+    }
+
+    @Test
+    void registerUser_withInvalidNameOrRollNumber_shouldReturnBadRequest() throws Exception {
+        String badNameRequest = """
+                {
+                  "fullName": "Alex123",
+                  "rollNumber": "Cs2024a",
+                  "collegeEmail": "alex@college.com",
+                  "mobileNumber": "+1 5550102345",
+                  "password": "password123",
+                  "verificationToken": "tok-123"
+                }
+                """;
+
+        mockMvc.perform(post("/api/users/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(badNameRequest))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Full name must contain only uppercase and lowercase letters"));
+
+        String badRollRequest = """
+                {
+                  "fullName": "Alex Smith",
+                  "rollNumber": "CS2024",
+                  "collegeEmail": "alex@college.com",
+                  "mobileNumber": "+1 5550102345",
+                  "password": "password123",
+                  "verificationToken": "tok-123"
+                }
+                """;
+
+        mockMvc.perform(post("/api/users/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(badRollRequest))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Roll number must mix uppercase letters, lowercase letters, and numbers"));
     }
 
     @Test
@@ -87,9 +126,9 @@ class UserControllerTest {
         String request = """
                 {
                   "fullName": "Alex Smith",
-                  "rollNumber": "CS-2024-101",
-                  "collegeEmail": "alex@college.edu",
-                  "mobileNumber": "555-0102",
+                  "rollNumber": "Cs2024a",
+                  "collegeEmail": "alex@college.com",
+                  "mobileNumber": "+1 5550102345",
                   "password": "123",
                   "verificationToken": "tok-123"
                 }
@@ -108,9 +147,10 @@ class UserControllerTest {
     void createUserAsAdmin_shouldAllowRequestedRole() throws Exception {
         User savedFaculty = User.builder()
                 .id(10L)
-                .fullName("Dr. Lin")
-                .rollNumber("FAC01")
-                .collegeEmail("lin@campus.edu")
+                .fullName("Jane Lin")
+                .rollNumber("Fac01")
+                .collegeEmail("lin@campus.com")
+                .mobileNumber("+1 5550109988")
                 .role(Role.FACULTY)
                 .status(UserStatus.ACTIVE)
                 .verifiedBadge(true)
@@ -120,9 +160,10 @@ class UserControllerTest {
 
         String request = """
                 {
-                  "fullName": "Dr. Lin",
-                  "rollNumber": "FAC01",
-                  "collegeEmail": "lin@campus.edu",
+                  "fullName": "Jane Lin",
+                  "rollNumber": "Fac01",
+                  "collegeEmail": "lin@campus.com",
+                  "mobileNumber": "+1 5550109988",
                   "password": "password123",
                   "role": "FACULTY"
                 }

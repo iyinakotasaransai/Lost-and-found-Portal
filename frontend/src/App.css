@@ -276,10 +276,12 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  padding: 1rem 2rem;
+  padding: 1rem 1.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
   border-bottom: var(--glass-border);
   background: rgba(11, 15, 25, 0.85);
   backdrop-filter: blur(12px);
@@ -310,7 +312,9 @@
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  max-width: 100%;
 }
 
 .btn-primary {
@@ -364,7 +368,32 @@
 .user-profile-bar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+@media (max-width: 680px) {
+  .navbar {
+    padding: 0.85rem 1rem;
+  }
+
+  .gateway-navbar {
+    padding: 0.9rem 1rem;
+  }
+
+  .nav-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .user-profile-bar {
+    flex: 1 1 auto;
+  }
+
+  .user-badge {
+    padding: 0.4rem 0.65rem;
+    font-size: 0.8rem;
+  }
 }
 
 .user-badge {
@@ -882,7 +911,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
   margin-bottom: 1.5rem;
+}
+
+.modal-header .modal-status-badge {
+  position: static;
 }
 
 .modal-title {
@@ -934,6 +968,49 @@
 .form-textarea:focus {
   border-color: var(--accent-primary);
   box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.phone-input-group {
+  display: grid;
+  grid-template-columns: minmax(145px, 0.95fr) 1.05fr;
+  gap: 0.6rem;
+  align-items: stretch;
+}
+
+@media (max-width: 520px) {
+  .phone-input-group {
+    grid-template-columns: 1fr;
+  }
+}
+
+.phone-code-select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.phone-digits-input {
+  min-width: 0;
+  letter-spacing: 0.5px;
+}
+
+.field-hint {
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}
+
+.demo-credentials-hint {
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.demo-credentials-hint code {
+  color: #93c5fd;
+  background: rgba(15, 23, 42, 0.8);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
 }
 
 /* Live Camera UI */

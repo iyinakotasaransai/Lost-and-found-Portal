@@ -1,21 +1,61 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
+import { DEFAULT_COUNTRY_ISO, getCountryByIso } from '../data/countryCodes';
+import {
+  formatPhoneNumber,
+  isValidComEmail,
+  isValidFullName,
+  isValidPhoneDigits,
+  isValidRollNumber,
+  sanitizeFullName,
+  sanitizeRollNumber,
+} from '../utils/validation';
+import PhoneInputGroup from './PhoneInputGroup';
 
 const INITIAL_USER_FORM = {
   fullName: '',
   rollNumber: '',
   collegeEmail: '',
-  mobileNumber: '',
+  countryIso: DEFAULT_COUNTRY_ISO,
+  phoneDigits: '',
   password: 'student123',
   role: 'STUDENT',
 };
 
 export default function AddUserModal({ onClose, onCreateUser }) {
   const [adminNewUser, setAdminNewUser] = useState(INITIAL_USER_FORM);
+  const [formError, setFormError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const ok = await onCreateUser(adminNewUser);
+    setFormError('');
+
+    if (!isValidFullName(adminNewUser.fullName)) {
+      setFormError('Full name must contain only uppercase and lowercase letters (A-Z, a-z).');
+      return;
+    }
+    if (!isValidRollNumber(adminNewUser.rollNumber)) {
+      setFormError('Roll number must mix uppercase letters, lowercase letters, and numbers (e.g. Stu2026a).');
+      return;
+    }
+    if (!isValidComEmail(adminNewUser.collegeEmail)) {
+      setFormError('Email must be a valid .com address (e.g. sam@campus.com).');
+      return;
+    }
+    if (!isValidPhoneDigits(adminNewUser.phoneDigits)) {
+      setFormError('Mobile number must be exactly 10 digits.');
+      return;
+    }
+
+    const country = getCountryByIso(adminNewUser.countryIso);
+    const ok = await onCreateUser({
+      fullName: adminNewUser.fullName.trim(),
+      rollNumber: adminNewUser.rollNumber.trim(),
+      collegeEmail: adminNewUser.collegeEmail.trim(),
+      mobileNumber: formatPhoneNumber(country.code, adminNewUser.phoneDigits),
+      password: adminNewUser.password,
+      role: adminNewUser.role,
+    });
     if (ok) {
       setAdminNewUser(INITIAL_USER_FORM);
     }
@@ -26,7 +66,7 @@ export default function AddUserModal({ onClose, onCreateUser }) {
       <div className="modal-content glass-panel" style={{ maxWidth: '480px' }}>
         <div className="modal-header">
           <h2 className="modal-title">Add Campus User</h2>
-          <button className="close-btn" onClick={onClose}><X size={20} /></button>
+          <button type="button" className="close-btn" onClick={onClose}><X size={20} /></button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -38,8 +78,9 @@ export default function AddUserModal({ onClose, onCreateUser }) {
               className="form-input"
               placeholder="e.g. Sam Rivera"
               value={adminNewUser.fullName}
-              onChange={(e) => setAdminNewUser({ ...adminNewUser, fullName: e.target.value })}
+              onChange={(e) => setAdminNewUser({ ...adminNewUser, fullName: sanitizeFullName(e.target.value) })}
             />
+            <div className="field-hint">Uppercase and lowercase letters only.</div>
           </div>
 
           <div className="form-group">
@@ -48,19 +89,20 @@ export default function AddUserModal({ onClose, onCreateUser }) {
               type="text"
               required
               className="form-input"
-              placeholder="e.g. STU202688"
+              placeholder="e.g. Stu2026a"
               value={adminNewUser.rollNumber}
-              onChange={(e) => setAdminNewUser({ ...adminNewUser, rollNumber: e.target.value })}
+              onChange={(e) => setAdminNewUser({ ...adminNewUser, rollNumber: sanitizeRollNumber(e.target.value) })}
             />
+            <div className="field-hint">Must mix uppercase letters, lowercase letters, and numbers.</div>
           </div>
 
           <div className="form-group">
-            <label className="form-label">College Email</label>
+            <label className="form-label">Email Address (.com)</label>
             <input
               type="email"
               required
               className="form-input"
-              placeholder="sam@campus.edu"
+              placeholder="sam@campus.com"
               value={adminNewUser.collegeEmail}
               onChange={(e) => setAdminNewUser({ ...adminNewUser, collegeEmail: e.target.value })}
             />
@@ -68,14 +110,14 @@ export default function AddUserModal({ onClose, onCreateUser }) {
 
           <div className="form-group">
             <label className="form-label">Mobile Phone</label>
-            <input
-              type="tel"
-              required
-              className="form-input"
-              placeholder="+1 (555) 019-4455"
-              value={adminNewUser.mobileNumber}
-              onChange={(e) => setAdminNewUser({ ...adminNewUser, mobileNumber: e.target.value })}
+            <PhoneInputGroup
+              countryIso={adminNewUser.countryIso}
+              phoneDigits={adminNewUser.phoneDigits}
+              onCountryChange={(countryIso) => setAdminNewUser({ ...adminNewUser, countryIso })}
+              onDigitsChange={(phoneDigits) => setAdminNewUser({ ...adminNewUser, phoneDigits })}
+              ariaLabelPrefix="User mobile"
             />
+            <div className="field-hint">Select country code and enter exactly 10 digits.</div>
           </div>
 
           <div className="form-group">
@@ -104,6 +146,13 @@ export default function AddUserModal({ onClose, onCreateUser }) {
               onChange={(e) => setAdminNewUser({ ...adminNewUser, password: e.target.value })}
             />
           </div>
+
+          {formError && (
+            <div className="auth-alert error" style={{ marginBottom: '0.75rem' }}>
+              <AlertCircle size={16} />
+              <span>{formError}</span>
+            </div>
+          )}
 
           <button type="submit" className="btn-primary btn-block" style={{ marginTop: '1.25rem' }}>
             Create Account

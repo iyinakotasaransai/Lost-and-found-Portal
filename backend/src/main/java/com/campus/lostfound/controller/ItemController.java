@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -23,14 +24,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api/items")
 public class ItemController {
 
-    private static final Pattern SAFE_DATA_IMAGE =
-            Pattern.compile("^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$");
+    private static final java.util.regex.Pattern SAFE_DATA_IMAGE =
+            java.util.regex.Pattern.compile("^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$");
 
     private final ItemService itemService;
     private final ImageStorageService imageStorageService;
@@ -131,7 +131,7 @@ public class ItemController {
             return;
         }
         String trimmed = imageUrl.trim();
-        boolean isRelativeUpload = trimmed.startsWith("/api/items/images/") && trimmed.length() <= 255;
+        boolean isRelativeUpload = (trimmed.startsWith("/api/items/images/") || trimmed.startsWith("/items/")) && trimmed.length() <= 255;
         boolean isHttpUrl = (trimmed.startsWith("https://") || trimmed.startsWith("http://")) && trimmed.length() <= 2048;
         boolean isSmallDataUri = trimmed.length() <= 300_000 && SAFE_DATA_IMAGE.matcher(trimmed).matches();
         if (!isRelativeUpload && !isHttpUrl && !isSmallDataUri) {
@@ -147,6 +147,7 @@ public class ItemController {
             @NotBlank(message = "Location is required") String location,
             @JsonFormat(pattern = "yyyy-MM-dd['T'HH:mm[:ss[.SSS]][XXX][X]]") LocalDateTime eventDate,
             String imageUrl,
+            @Pattern(regexp = "^$|^\\+\\d{1,4}\\s?\\d{10}$", message = "Contact phone number must include a country code and 10 digits")
             String contactInfo,
             String userEmail
     ) {}
@@ -165,6 +166,7 @@ public class ItemController {
             String location,
             LocalDateTime eventDate,
             String imageUrl,
+            @Pattern(regexp = "^$|^\\+\\d{1,4}\\s?\\d{10}$", message = "Contact phone number must include a country code and 10 digits")
             String contactInfo,
             String userEmail,
             LocalDateTime createdAt

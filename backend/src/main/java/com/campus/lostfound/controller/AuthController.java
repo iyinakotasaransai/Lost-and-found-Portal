@@ -9,8 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -143,13 +143,21 @@ public class AuthController {
     }
 
     public record SendOtpRequest(
-            @NotBlank(message = "College email is required") @Email(message = "Invalid email format") String collegeEmail,
-            @NotBlank(message = "Mobile number is required") String mobileNumber
+            @NotBlank(message = "Email is required")
+            @Pattern(regexp = "^(?i)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.com$", message = "Email must be a valid .com address")
+            String collegeEmail,
+            @NotBlank(message = "Mobile number is required")
+            @Pattern(regexp = "^\\+\\d{1,4}\\s?\\d{10}$", message = "Mobile number must include a country code and 10 digits")
+            String mobileNumber
     ) {}
 
     public record VerifyOtpRequest(
-            @NotBlank(message = "College email is required") @Email(message = "Invalid email format") String collegeEmail,
-            @NotBlank(message = "Mobile number is required") String mobileNumber,
+            @NotBlank(message = "Email is required")
+            @Pattern(regexp = "^(?i)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.com$", message = "Email must be a valid .com address")
+            String collegeEmail,
+            @NotBlank(message = "Mobile number is required")
+            @Pattern(regexp = "^\\+\\d{1,4}\\s?\\d{10}$", message = "Mobile number must include a country code and 10 digits")
+            String mobileNumber,
             @NotBlank(message = "Verification code is required") String otp
     ) {}
 }

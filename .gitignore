@@ -20,3 +20,5 @@ frontend/dist/
 .vscode/
 .idea/
 *.iml
+.neon
+node_modules/

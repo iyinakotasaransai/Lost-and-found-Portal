@@ -118,6 +118,27 @@ class UserServiceTest {
     }
 
     @Test
+    void authenticate_matchesRollNumberCaseInsensitively() {
+        String hash = passwordEncoder.encode("admin123");
+        User admin = User.builder()
+                .id(1L)
+                .rollNumber("Admin001")
+                .collegeEmail("admin@campus.com")
+                .passwordHash(hash)
+                .role(Role.ADMIN)
+                .status(UserStatus.ACTIVE)
+                .build();
+
+        when(userRepository.findByCollegeEmailIgnoreCase("admin001")).thenReturn(Optional.empty());
+        when(userRepository.findByRollNumberIgnoreCase("admin001")).thenReturn(Optional.of(admin));
+
+        User authenticated = userService.authenticate("  admin001  ", "admin123");
+
+        assertThat(authenticated.getRollNumber()).isEqualTo("Admin001");
+        assertThat(authenticated.getCollegeEmail()).isEqualTo("admin@campus.com");
+    }
+
+    @Test
     void authenticate_rejectsInactiveUser() {
         String hash = passwordEncoder.encode("student123");
         User user = User.builder()

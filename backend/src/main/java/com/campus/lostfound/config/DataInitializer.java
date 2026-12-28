@@ -33,13 +33,13 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // Seed default Admin and Student accounts
+        // Seed default Main Admin and Student accounts
         if (userRepository.count() == 0) {
             User admin = User.builder()
                     .fullName("Campus Security Admin")
-                    .collegeEmail("admin@campus.edu")
-                    .rollNumber("ADMIN001")
-                    .mobileNumber("+1 (555) 019-9000")
+                    .collegeEmail("admin@campus.com")
+                    .rollNumber("Admin001")
+                    .mobileNumber("+1 5550199000")
                     .passwordHash(passwordEncoder.encode("admin123"))
                     .role(Role.ADMIN)
                     .status(UserStatus.ACTIVE)
@@ -48,9 +48,9 @@ public class DataInitializer implements CommandLineRunner {
 
             User student = User.builder()
                     .fullName("Alex Morgan")
-                    .collegeEmail("student@campus.edu")
-                    .rollNumber("STU2026")
-                    .mobileNumber("+1 (555) 019-2834")
+                    .collegeEmail("student@campus.com")
+                    .rollNumber("Stu2026")
+                    .mobileNumber("+1 5550192834")
                     .passwordHash(passwordEncoder.encode("student123"))
                     .role(Role.STUDENT)
                     .status(UserStatus.ACTIVE)
@@ -70,8 +70,8 @@ public class DataInitializer implements CommandLineRunner {
                     .location("Main Library 2nd Floor")
                     .eventDate(LocalDateTime.now().minusDays(2))
                     .imageUrl("https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80")
-                    .contactInfo("+1 (555) 019-2834 / student@campus.edu")
-                    .userEmail("student@campus.edu")
+                    .contactInfo("+1 5550192834")
+                    .userEmail("student@campus.com")
                     .build();
 
             Item item2 = Item.builder()
@@ -82,9 +82,9 @@ public class DataInitializer implements CommandLineRunner {
                     .status(ItemStatus.OPEN)
                     .location("Student Union Cafeteria")
                     .eventDate(LocalDateTime.now().minusDays(1))
-                    .imageUrl("https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=800&q=80")
-                    .contactInfo("Campus Security Desk (Ext 4002)")
-                    .userEmail("admin@campus.edu")
+                    .imageUrl("/items/car-key.svg")
+                    .contactInfo("+1 5550199000")
+                    .userEmail("admin@campus.com")
                     .build();
 
             Item item3 = Item.builder()
@@ -96,8 +96,8 @@ public class DataInitializer implements CommandLineRunner {
                     .location("Sports Complex Field")
                     .eventDate(LocalDateTime.now().minusDays(3))
                     .imageUrl("https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80")
-                    .contactInfo("sports.desk@campus.edu")
-                    .userEmail("sports@campus.edu")
+                    .contactInfo("+1 5550194002")
+                    .userEmail("sports@campus.com")
                     .build();
 
             Item item4 = Item.builder()
@@ -109,8 +109,8 @@ public class DataInitializer implements CommandLineRunner {
                     .location("Science Hall Room 302")
                     .eventDate(LocalDateTime.now().minusHours(5))
                     .imageUrl("https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=800&q=80")
-                    .contactInfo("student@campus.edu")
-                    .userEmail("student@campus.edu")
+                    .contactInfo("+1 5550192834")
+                    .userEmail("student@campus.com")
                     .build();
 
             Item item5 = Item.builder()
@@ -121,9 +121,9 @@ public class DataInitializer implements CommandLineRunner {
                     .status(ItemStatus.OPEN)
                     .location("Administration Block")
                     .eventDate(LocalDateTime.now().minusHours(2))
-                    .imageUrl("https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80")
-                    .contactInfo("admin.frontdesk@campus.edu")
-                    .userEmail("admin@campus.edu")
+                    .imageUrl("/items/student-id.svg")
+                    .contactInfo("+1 5550199000")
+                    .userEmail("admin@campus.com")
                     .build();
 
             itemRepository.saveAll(List.of(item1, item2, item3, item4, item5));

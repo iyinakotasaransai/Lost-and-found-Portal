@@ -151,13 +151,10 @@ function App() {
   };
 
   const handleReportSubmit = async (newItem) => {
-    const defaultContact = currentUser
-      ? `${currentUser.mobileNumber || ''} / ${currentUser.collegeEmail}`
-      : '';
     const reportPayload = {
       ...newItem,
-      userEmail: currentUser ? currentUser.collegeEmail : 'anonymous@campus.edu',
-      contactInfo: newItem.contactInfo || defaultContact,
+      userEmail: currentUser ? currentUser.collegeEmail : 'anonymous@campus.com',
+      contactInfo: newItem.contactInfo || currentUser?.mobileNumber || '',
       eventDate: new Date().toISOString().slice(0, 19),
     };
 
@@ -289,7 +286,7 @@ function App() {
   }
 
   const isAdmin = currentUser.role === 'ADMIN';
-  const defaultContactInfo = `${currentUser.mobileNumber || ''} / ${currentUser.collegeEmail}`;
+  const defaultPhoneNumber = currentUser.mobileNumber || '';
 
   return (
     <div className="app-root">
@@ -489,7 +486,7 @@ function App() {
 
       {showReportModal && (
         <ReportItemModal
-          initialContactInfo={defaultContactInfo}
+          initialPhoneNumber={defaultPhoneNumber}
           onClose={() => setShowReportModal(false)}
           onSubmit={handleReportSubmit}
         />

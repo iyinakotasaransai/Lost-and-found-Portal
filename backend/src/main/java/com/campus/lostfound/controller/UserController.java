@@ -28,8 +28,8 @@ import com.campus.lostfound.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @RestController
@@ -140,19 +140,35 @@ public class UserController {
     ) {}
 
     public record RegisterUserRequest(
-            @NotBlank(message = "Full name is required") String fullName,
-            @NotBlank(message = "Roll number is required") String rollNumber,
-            @NotBlank(message = "College email is required") @Email(message = "Invalid email format") String collegeEmail,
-            @NotBlank(message = "Mobile number is required") String mobileNumber,
+            @NotBlank(message = "Full name is required")
+            @Pattern(regexp = "^[A-Za-z]+(?: [A-Za-z]+)*$", message = "Full name must contain only uppercase and lowercase letters")
+            String fullName,
+            @NotBlank(message = "Roll number is required")
+            @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[A-Za-z0-9]+$", message = "Roll number must mix uppercase letters, lowercase letters, and numbers")
+            String rollNumber,
+            @NotBlank(message = "Email is required")
+            @Pattern(regexp = "^(?i)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.com$", message = "Email must be a valid .com address")
+            String collegeEmail,
+            @NotBlank(message = "Mobile number is required")
+            @Pattern(regexp = "^\\+\\d{1,4}\\s?\\d{10}$", message = "Mobile number must include a country code and 10 digits")
+            String mobileNumber,
             @NotBlank(message = "Password is required") @Size(min = 8, message = "Password must be at least 8 characters") String password,
             @NotBlank(message = "OTP verification token is required") String verificationToken,
             Role role
     ) {}
 
     public record AdminCreateUserRequest(
-            @NotBlank(message = "Full name is required") String fullName,
-            @NotBlank(message = "Roll number is required") String rollNumber,
-            @NotBlank(message = "College email is required") @Email(message = "Invalid email format") String collegeEmail,
+            @NotBlank(message = "Full name is required")
+            @Pattern(regexp = "^[A-Za-z]+(?: [A-Za-z]+)*$", message = "Full name must contain only uppercase and lowercase letters")
+            String fullName,
+            @NotBlank(message = "Roll number is required")
+            @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[A-Za-z0-9]+$", message = "Roll number must mix uppercase letters, lowercase letters, and numbers")
+            String rollNumber,
+            @NotBlank(message = "Email is required")
+            @Pattern(regexp = "^(?i)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.com$", message = "Email must be a valid .com address")
+            String collegeEmail,
+            @NotBlank(message = "Mobile number is required")
+            @Pattern(regexp = "^\\+\\d{1,4}\\s?\\d{10}$", message = "Mobile number must include a country code and 10 digits")
             String mobileNumber,
             @NotBlank(message = "Password is required") @Size(min = 8, message = "Password must be at least 8 characters") String password,
             Role role

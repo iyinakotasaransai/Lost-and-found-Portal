@@ -10,10 +10,10 @@ export default function ItemDetailModal({ item, isAdmin, onClose, onStatusUpdate
     <div className="modal-overlay">
       <div className="modal-content glass-panel" style={{ maxWidth: '620px' }}>
         <div className="modal-header">
-          <span className={`status-badge ${item.status === 'OPEN' ? item.type : item.status}`}>
+          <span className={`status-badge modal-status-badge ${item.status === 'OPEN' ? item.type : item.status}`}>
             {item.type} - {item.status}
           </span>
-          <button className="close-btn" onClick={onClose}><X size={20} /></button>
+          <button type="button" className="close-btn" aria-label="Close item details" onClick={onClose}><X size={20} /></button>
         </div>
 
         <h2 className="modal-title" style={{ marginBottom: '0.5rem' }}>{item.title}</h2>
