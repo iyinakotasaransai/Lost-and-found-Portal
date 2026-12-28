@@ -33,24 +33,31 @@ public class OtpService {
     private final JavaMailSender mailSender;
     private final String mailHost;
     private final String emailFrom;
+    private final boolean exposeDemoCode;
 
     public OtpService() {
-        this((JavaMailSender) null, "", "noreply@campusreclaim.local");
+        this((JavaMailSender) null, "", "noreply@campusreclaim.local", false);
     }
 
     @Autowired
     public OtpService(
             ObjectProvider<JavaMailSender> mailSenderProvider,
             @Value("${spring.mail.host:}") String mailHost,
-            @Value("${app.otp.email-from:noreply@campusreclaim.local}") String emailFrom
+            @Value("${app.otp.email-from:noreply@campusreclaim.local}") String emailFrom,
+            @Value("${app.otp.expose-demo-code:true}") boolean exposeDemoCode
     ) {
-        this(mailSenderProvider.getIfAvailable(), mailHost, emailFrom);
+        this(mailSenderProvider.getIfAvailable(), mailHost, emailFrom, exposeDemoCode);
     }
 
     OtpService(JavaMailSender mailSender, String mailHost, String emailFrom) {
+        this(mailSender, mailHost, emailFrom, false);
+    }
+
+    OtpService(JavaMailSender mailSender, String mailHost, String emailFrom, boolean exposeDemoCode) {
         this.mailSender = mailSender;
         this.mailHost = mailHost == null ? "" : mailHost.trim();
         this.emailFrom = (emailFrom == null || emailFrom.isBlank()) ? "noreply@campusreclaim.local" : emailFrom.trim();
+        this.exposeDemoCode = exposeDemoCode;
     }
 
     public boolean isEmailDeliveryConfigured() {
@@ -82,8 +89,15 @@ public class OtpService {
             mailSender.send(message);
             log.info("Dispatched registration OTP email to {}", recipientEmail);
         } catch (MailException ex) {
+            if (exposeDemoCode) {
+                log.warn("SMTP delivery failed for {} ({}); falling back to demo OTP.", recipientEmail, ex.getMessage());
+                return;
+            }
             log.error("Failed to send OTP email to {}", recipientEmail, ex);
-            throw new IllegalStateException("Unable to send verification email. Please verify SMTP settings.", ex);
+            throw new IllegalStateException(
+                    "Unable to send verification email. Please verify SMTP settings (note: Render Free Tier blocks outbound SMTP ports 25, 465, and 587).",
+                    ex
+            );
         }
     }
 

@@ -3,11 +3,14 @@ package com.campus.lostfound.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -63,5 +66,29 @@ class OtpServiceTest {
         SimpleMailMessage sent = captor.getValue();
         assertThat(sent.getTo()).containsExactly("student@campus.edu");
         assertThat(sent.getText()).contains(code);
+    }
+
+    @Test
+    void sendOtp_whenMailFailsAndDemoFallbackEnabled_returnsCode() {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        doThrow(new MailSendException("SMTP port blocked")).when(mailSender).send(any(SimpleMailMessage.class));
+        OtpService mailOtpService = new OtpService(mailSender, "smtp.gmail.com", "noreply@campus.com", true);
+
+        String code = mailOtpService.sendOtp("student@campus.com", "+1 5550192834");
+
+        assertThat(code).matches("\\d{6}");
+        String token = mailOtpService.verifyOtp("student@campus.com", "+1 5550192834", code);
+        assertThat(token).isNotBlank();
+    }
+
+    @Test
+    void sendOtp_whenMailFailsAndDemoFallbackDisabled_throwsHelpfulError() {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        doThrow(new MailSendException("SMTP port blocked")).when(mailSender).send(any(SimpleMailMessage.class));
+        OtpService mailOtpService = new OtpService(mailSender, "smtp.gmail.com", "noreply@campus.com", false);
+
+        assertThatThrownBy(() -> mailOtpService.sendOtp("student@campus.com", "+1 5550192834"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Render Free Tier blocks outbound SMTP ports");
     }
 }

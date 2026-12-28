@@ -33,19 +33,24 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // Seed default Main Admin and Student accounts
-        if (userRepository.count() == 0) {
+        // Seed default Main Admin and Student accounts individually so ADMIN_EMAIL bootstrap does not skip them
+        if (!userRepository.existsByCollegeEmailIgnoreCase("admin@campus.com")) {
+            String adminRoll = userRepository.existsByRollNumberIgnoreCase("Admin001") ? "Admin002" : "Admin001";
             User admin = User.builder()
                     .fullName("Campus Security Admin")
                     .collegeEmail("admin@campus.com")
-                    .rollNumber("Admin001")
+                    .rollNumber(adminRoll)
                     .mobileNumber("+1 5550199000")
                     .passwordHash(passwordEncoder.encode("admin123"))
                     .role(Role.ADMIN)
                     .status(UserStatus.ACTIVE)
                     .verifiedBadge(true)
                     .build();
+            userRepository.save(admin);
+        }
 
+        if (!userRepository.existsByCollegeEmailIgnoreCase("student@campus.com")
+                && !userRepository.existsByRollNumberIgnoreCase("Stu2026")) {
             User student = User.builder()
                     .fullName("Alex Morgan")
                     .collegeEmail("student@campus.com")
@@ -56,8 +61,7 @@ public class DataInitializer implements CommandLineRunner {
                     .status(UserStatus.ACTIVE)
                     .verifiedBadge(true)
                     .build();
-
-            userRepository.saveAll(List.of(admin, student));
+            userRepository.save(student);
         }
 
         if (itemRepository.count() == 0) {

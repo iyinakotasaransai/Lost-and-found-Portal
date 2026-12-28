@@ -85,7 +85,7 @@ export default function AuthGateway({
   const fillPreset = (role) => {
     setAuthError('');
     if (role === 'ADMIN') {
-      setLoginIdentifier('Admin001');
+      setLoginIdentifier('admin@campus.com');
       setLoginPassword('admin123');
     } else {
       setLoginIdentifier('Stu2026');
